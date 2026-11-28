@@ -1,35 +1,39 @@
 import 'package:flutter/material.dart';
-import 'package:kitchenowl/helpers/custom_item_icon.dart';
 import 'package:kitchenowl/item_icons.dart';
 import 'package:kitchenowl/models/item.dart';
-import 'package:kitchenowl/services/api/api_service.dart';
 import 'package:kitchenowl/widgets/image_provider.dart';
 
 Widget? buildItemIcon(Item item) {
-  final bundledIcon = ItemIcons.get(item);
-  if (bundledIcon != null) return Icon(bundledIcon);
-
-  final slug = customItemIconSlug(item.icon);
-  return slug == null ? null : _ServerItemIcon(slug: slug);
+  final fallback = ItemIcons.get(item);
+  final customIcon = item.customIcon;
+  if (customIcon == null) return fallback == null ? null : Icon(fallback);
+  return _HouseholdItemImage(filename: customIcon.filename, fallback: fallback);
 }
 
-class _ServerItemIcon extends StatelessWidget {
-  final String slug;
+class _HouseholdItemImage extends StatelessWidget {
+  final String filename;
+  final IconData? fallback;
 
-  const _ServerItemIcon({required this.slug});
+  const _HouseholdItemImage({required this.filename, required this.fallback});
 
   @override
   Widget build(BuildContext context) {
     final size = IconTheme.of(context).size ?? 24.0;
-    final url = '${ApiService.getInstance().baseUrl}/item-icons/$slug.png';
+    final pixels = (size * MediaQuery.devicePixelRatioOf(context)).ceil();
+    if (pixels <= 0) return const SizedBox.shrink();
     return Image(
-      image: getImageProvider(context, url),
+      image: ResizeImage(
+        getImageProvider(context, filename),
+        width: pixels,
+        height: pixels,
+        policy: ResizeImagePolicy.fit,
+      ),
       width: size,
       height: size,
       fit: BoxFit.contain,
       excludeFromSemantics: true,
       errorBuilder: (context, error, stackTrace) =>
-          const Icon(Icons.broken_image_outlined),
+          fallback == null ? const SizedBox.shrink() : Icon(fallback),
     );
   }
 }

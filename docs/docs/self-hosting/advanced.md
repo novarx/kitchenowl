@@ -76,31 +76,6 @@ back:
 
 Overriding the command is not recommended as we might change the underlying process in the future.
 
-#### Custom item icons
-
-Use `KITCHENOWL_ITEM_ICON_DIR` to publish a set of item icons for the entire instance.
-Mount a dedicated directory containing your public icons on the backend:
-
-```yaml
-services:
-  back:
-    environment:
-      KITCHENOWL_ITEM_ICON_DIR: /item-icons
-    volumes:
-      - ./item-icons:/item-icons:ro
-```
-
-For example, put `coffee-dark.png` in the directory and select it in the item's
-icon picker on a client with custom icon support. A household JSON import can use
-`{"name": "Dark roast", "icon": "custom:coffee-dark"}`. Keep filenames stable
-when copying a household between instances and copy the icon files separately.
-
-Use lowercase PNG filenames with a stem of 1–121 ASCII letters or digits.
-Hyphens and underscores are also allowed after the first character. Icons appear
-at the top level of the directory. The icon list and PNGs are served publicly
-at `/api/item-icons` and `/api/item-icons/<name>.png`. Use a separate directory
-from household uploads. Leaving the variable unset disables the pack.
-
 ### Frontend
 
 Environment variables for `tombursch/kitchenowl-web`:

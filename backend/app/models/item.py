@@ -5,6 +5,7 @@ from sqlalchemy import func
 from app import db
 from app.helpers import DbModelAuthorizeMixin
 from app.models.category import Category
+from app.models.item_icon import ItemIcon
 from app.util import description_merger
 from sqlalchemy.orm import Mapped
 
@@ -22,6 +23,10 @@ class Item(Model, DbModelAuthorizeMixin):
     id: Mapped[int] = db.Column(db.Integer, primary_key=True)
     name: Mapped[str] = db.Column(db.String(128))
     icon: Mapped[str | None] = db.Column(db.String(128), nullable=True)
+    custom_icon_id: Mapped[int | None] = db.Column(
+        db.Integer, db.ForeignKey("item_icon.id")
+    )
+    custom_icon: Mapped[ItemIcon | None] = db.relationship("ItemIcon", lazy="joined")
     category_id: Mapped[int | None] = db.Column(
         db.Integer, db.ForeignKey("category.id")
     )
@@ -87,8 +92,13 @@ class Item(Model, DbModelAuthorizeMixin):
         self,
         skip_columns: list[str] | None = None,
         include_columns: list[str] | None = None,
+        *,
+        viewing_household_id: int | None = None,
     ) -> dict[str, Any]:
         res = super().obj_to_dict(skip_columns, include_columns)
+        res.pop("custom_icon_id", None)
+        if self.custom_icon and self.custom_icon.household_id == viewing_household_id:
+            res["custom_icon"] = self.custom_icon.to_item_dict()
         if self.category_id:
             category = cast(Category, Category.find_by_id(self.category_id))
             res["category"] = category.obj_to_dict()
@@ -100,6 +110,8 @@ class Item(Model, DbModelAuthorizeMixin):
         }
         if self.icon:
             res["icon"] = self.icon
+        if self.custom_icon:
+            res["custom_icon_name"] = self.custom_icon.name
         if self.category:
             res["category"] = self.category.name
         return res
@@ -122,6 +134,9 @@ class Item(Model, DbModelAuthorizeMixin):
 
         if not self.category_id and other.category_id:
             self.category_id = other.category_id
+
+        if not self.custom_icon and not self.icon:
+            self.custom_icon = other.custom_icon
 
         if not self.icon and other.icon:
             self.icon = other.icon

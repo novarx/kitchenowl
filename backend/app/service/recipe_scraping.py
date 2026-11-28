@@ -113,7 +113,7 @@ def scrapePublic(url: str, html: str, household: Household) -> dict[str, Any] | 
         name = ingredient.name if ingredient.name else ingredient.originalText or ""
         item = Item.find_name_starts_with(household.id, name)
         if item:
-            items[ingredient.originalText] = item.obj_to_dict() | {
+            items[ingredient.originalText] = item.obj_to_dict(viewing_household_id=household.id) | {
                 "description": ingredient.description,
                 "optional": False,
             }
@@ -137,7 +137,9 @@ def scrapeLocal(recipe_id: int, household: Household):
     items = {}
     for ingredient in recipe.items:
         items[ingredient.item.name + " " + ingredient.description] = (
-            ingredient.obj_to_item_dict()
+            ingredient.obj_to_item_dict(
+                viewing_household_id=household.id
+            )
         )
 
     return {

@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'package:kitchenowl/helpers/custom_item_icon.dart';
 import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/models/recipe.dart';
@@ -8,19 +7,33 @@ import 'package:kitchenowl/services/api/api_service.dart';
 extension ItemApi on ApiService {
   static const baseRoute = '/item';
 
-  Future<List<String>> getCustomItemIconSlugs() async {
-    final res = await get('/item-icons', refreshOnException: false);
-    if (res.statusCode != 200) return const [];
-
+  Future<List<HouseholdItemIcon>?> getHouseholdItemIcons(
+    Household household,
+  ) async {
+    final res = await get('${householdPath(household)}/item-icons');
+    if (res.statusCode != 200) return null;
     try {
-      final slugs = jsonDecode(res.body);
-      if (slugs is List) {
-        return slugs.whereType<String>().where(isItemIconSlug).toList();
+      final icons = jsonDecode(res.body);
+      if (icons is List) {
+        return icons.map((icon) => HouseholdItemIcon.fromJson(icon)).toList();
       }
     } on FormatException {
-      // Older servers and reverse proxies may return an HTML fallback.
+      // Some older servers serve the web client for unknown routes.
     }
-    return const [];
+    return null;
+  }
+
+  Future<HouseholdItemIcon?> addHouseholdItemIcon(
+    Household household,
+    String name,
+    String filename,
+  ) async {
+    final res = await post(
+      '${householdPath(household)}/item-icons',
+      jsonEncode({'name': name, 'filename': filename}),
+    );
+    if (res.statusCode != 200 && res.statusCode != 201) return null;
+    return HouseholdItemIcon.fromJson(jsonDecode(res.body));
   }
 
   Future<List<Item>?> getAllItems(
@@ -75,16 +88,20 @@ extension ItemApi on ApiService {
     return res.statusCode == 200;
   }
 
-  Future<bool> updateItem(Item item) async {
-    final res =
-        await post('$baseRoute/${item.id}', jsonEncode(item.toJsonWithId()));
+  Future<bool> updateItem(Item item, {bool updateCustomIcon = false}) async {
+    final res = await post(
+      '$baseRoute/${item.id}',
+      jsonEncode(item.toUpdateJson(updateCustomIcon: updateCustomIcon)),
+    );
 
     return res.statusCode == 200;
   }
 
   Future<bool> addItem(Household household, Item item) async {
-    final res = await post('${householdPath(household)}$baseRoute',
-        jsonEncode(item.toJsonWithId()));
+    final res = await post(
+        '${householdPath(household)}$baseRoute',
+        jsonEncode(
+            item.toUpdateJson(updateCustomIcon: item.customIcon != null)));
 
     return res.statusCode == 200;
   }
