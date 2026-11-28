@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:kitchenowl/helpers/custom_item_icon.dart';
 import 'package:kitchenowl/item_icons.dart';
+import 'package:kitchenowl/services/api/api_service.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/item.dart';
 
@@ -20,6 +22,18 @@ class IconSelectionPage extends StatefulWidget {
 class _IconSelectionPageState extends State<IconSelectionPage> {
   TextEditingController searchController = TextEditingController();
   String filter = "";
+  List<String> serverIcons = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadServerIcons();
+  }
+
+  Future<void> _loadServerIcons() async {
+    final icons = await ApiService.getInstance().getCustomItemIconSlugs();
+    if (mounted && icons.isNotEmpty) setState(() => serverIcons = icons);
+  }
 
   @override
   void dispose() {
@@ -61,10 +75,13 @@ class _IconSelectionPageState extends State<IconSelectionPage> {
             ),
           ),
           SliverItemGridList(
-            items: ItemIcons.map.keys
-                .where((e) => e.contains(filter))
-                .map((e) => Item(name: e, icon: e))
-                .toList(),
+            items: [
+              for (final key in ItemIcons.map.keys)
+                if (key.contains(filter)) Item(name: key, icon: key),
+              for (final slug in serverIcons)
+                if (slug.contains(filter))
+                  Item(name: slug, icon: '$customItemIconPrefix$slug'),
+            ],
             selected: (item) => item.icon == widget.oldIcon,
             onLongPressed: const Nullable<void Function(Item)>.empty(),
             shoppingListStyle: const ShoppingListStyle(allRaised: true),

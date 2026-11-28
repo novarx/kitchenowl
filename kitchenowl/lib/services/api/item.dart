@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:kitchenowl/helpers/custom_item_icon.dart';
 import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/models/recipe.dart';
@@ -6,6 +7,21 @@ import 'package:kitchenowl/services/api/api_service.dart';
 
 extension ItemApi on ApiService {
   static const baseRoute = '/item';
+
+  Future<List<String>> getCustomItemIconSlugs() async {
+    final res = await get('/item-icons', refreshOnException: false);
+    if (res.statusCode != 200) return const [];
+
+    try {
+      final slugs = jsonDecode(res.body);
+      if (slugs is List) {
+        return slugs.whereType<String>().where(isItemIconSlug).toList();
+      }
+    } on FormatException {
+      // Older servers and reverse proxies may return an HTML fallback.
+    }
+    return const [];
+  }
 
   Future<List<Item>?> getAllItems(
     Household household,
